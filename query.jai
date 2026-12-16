@@ -1,4 +1,4 @@
-MAX_TIMESTAMP_QUERIES :: 64;
+MAX_TIMESTAMP_QUERIES :: 256;
 
 Gpu_Timestamp :: struct {
     pool_index: u32;   // which frame-in-flight pool this belongs to

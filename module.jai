@@ -624,7 +624,8 @@ gpu_queue_wait_idle :: (queue_handle: Gpu_Queue) {
 
 gpu_get_queue :: (queue_type: Gpu_Queue_Type, queue_index: u32) -> Gpu_Queue {
     for queues {
-        if it.type == queue_type && it.index_in_type == queue_index then return (it_index + 1).(Gpu_Queue);
+        //if it.type == queue_type && it.index_in_type == queue_index then return (it_index + 1).(Gpu_Queue);
+        if it.vk_queue != VK_NULL_HANDLE && it.type == queue_type && it.index_in_type == queue_index then return (it_index + 1).(Gpu_Queue);
     }
     return 0;
 }
@@ -1152,6 +1153,13 @@ create_device :: () -> Gpu_Result {
             demote_features.pNext = chain;
             chain = *demote_features;
         }
+        vk13_features := VkPhysicalDeviceVulkan13Features.{
+            pNext = chain,
+            synchronization2 = VK_TRUE,
+            dynamicRendering = VK_TRUE,
+            shaderDemoteToHelperInvocation = enable_feature(requested_optional_features, .SHADER_DEMOTE_TO_HELPER_INVOCATION),
+        };
+        chain = *vk13_features;
 
         vk12_features := VkPhysicalDeviceVulkan12Features.{
             pNext = chain,
@@ -1195,6 +1203,12 @@ create_device :: () -> Gpu_Result {
             shaderDrawParameters = VK_TRUE,
         };
         chain = *vk11_features;
+
+        ext_dyn_state := VkPhysicalDeviceExtendedDynamicStateFeaturesEXT.{
+            pNext = chain,
+            extendedDynamicState = VK_TRUE,
+        };
+        chain = *ext_dyn_state;
 
         device_features := VkPhysicalDeviceFeatures.{
             shaderInt64 = enable_feature(requested_optional_features, .SHADER_INT64),

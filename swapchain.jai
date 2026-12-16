@@ -60,8 +60,6 @@ gpu_swapchain_resize :: () {
     vkQueueWaitIdle(get_queue(gpu_get_queue(.MAIN, 0)).vk_queue);
     recreate_swapchain();
 
-    // recreate_swapchain bypasses semaphore creation/destruction, yet it may adjust
-    // the swapchain_images count. let's make sure these sizes don't unexpectedly drift
     debug_assert(acquire_semaphores.count == swapchain_images.count);
     debug_assert(acquire_semaphores.count == present_semaphores.count);
 }
@@ -278,7 +276,10 @@ recreate_swapchain :: () {
             min_image_count = xx max(3, preferred_min_image_count);
     }
 
-    min_image_count = clamp(min_image_count, surface_capabilities.minImageCount, surface_capabilities.maxImageCount);
+    min_image_count = max(min_image_count, surface_capabilities.minImageCount);
+    if surface_capabilities.maxImageCount != 0 {
+        min_image_count = min(min_image_count, surface_capabilities.maxImageCount);
+    }
 
     create_info := VkSwapchainCreateInfoKHR.{
         surface = vk_surface,
@@ -308,7 +309,7 @@ recreate_swapchain :: () {
     image_count: u32;
     vk_result = vkGetSwapchainImagesKHR(vk_device, vk_swapchain, *image_count, null);
     assert_vk_result(vk_result);
-    debug_assert(min_image_count == image_count);
+    debug_assert(min_image_count == image_count, "min image count: %\nimage count: %\n\n", min_image_count, image_count);
 
     array_resize(*swapchain_images, image_count);
     array_resize(*swapchain_textures, image_count);
